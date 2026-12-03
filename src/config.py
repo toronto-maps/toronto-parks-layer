@@ -103,7 +103,13 @@ AREA_ID_KEY = "AREA_ID"       # stable city identifier for the polygon
 # 2026-05-06, 07-15 and 07-28, while overpass-api.de was two minutes behind.
 # A stale reply looks exactly like success, so the age check below refuses one
 # from any mirror, and a mirror that is usually stale is worse than none.
+#
+# First: this machine's own Overpass (osm-extracts/overpass.py), all of Ontario,
+# current to about 21:00 UTC the day before and answering in about a second. The layer runs
+# daily or less often, so a day-old OSM costs nothing. OSM_MIN_ELEMENTS and
+# OSM_MAX_AGE_DAYS still apply, and where nothing listens the next mirror answers.
 OVERPASS_URLS = (
+    "http://127.0.0.1:12345/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 )
 OVERPASS_TIMEOUT = 300
