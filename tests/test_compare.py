@@ -290,6 +290,39 @@ def test_a_same_named_ring_beside_the_polygon_still_matches(tmp_path, monkeypatc
                 _box(100, 100, 50, 50), osm) is None
 
 
+@pytest.mark.parametrize("extra", [
+    {"alt_name": "Islington Pioneer Cemetery"},
+    {"official_name": "Islington Pioneer Cemetery"},
+    {"alt_name": "The Burying Ground; Islington Pioneer Cemetery"},
+])
+def test_an_alt_or_official_name_that_agrees_is_not_a_mismatch(
+        tmp_path, monkeypatch, extra):
+    osm = _osm(1, _box(0, 0, 100, 100), landuse="cemetery",
+               name="Islington Burying Grounds", **extra)
+    assert _gap(tmp_path, monkeypatch, "Islington Pioneer Cemetery",
+                _box(0, 0, 100, 100), osm) is None
+
+
+def test_a_mismatch_still_reports_the_osm_name_tag(tmp_path, monkeypatch):
+    osm = _osm(1, _box(0, 0, 100, 100), leisure="park", name="Elsewhere Park",
+               alt_name="Elsewhere Green;")
+    gap = _gap(tmp_path, monkeypatch, "Oriole Park", _box(0, 0, 100, 100), osm)
+    assert (gap["status"], gap["osm_name"]) == ("mismatch", "Elsewhere Park")
+
+
+def test_an_area_with_only_an_alt_name_is_still_unnamed(tmp_path, monkeypatch):
+    osm = _osm(1, _box(0, 0, 100, 100), leisure="park", alt_name="Oriole Park")
+    gap = _gap(tmp_path, monkeypatch, "Oriole Park", _box(0, 0, 100, 100), osm)
+    assert gap["status"] == "unnamed"
+
+
+def test_an_unnamed_area_does_not_hide_a_named_one_that_matches(tmp_path, monkeypatch):
+    nameless = _osm(1, _box(0, 0, 100, 100), leisure="park", alt_name="Oriole Park")
+    named = _osm(2, _box(0, 0, 40, 40), leisure="park", name="Oriole Park")
+    assert _gap(tmp_path, monkeypatch, "Oriole Park", _box(0, 0, 100, 100),
+                nameless, named) is None
+
+
 def test_a_small_garden_does_not_make_a_big_polygon_mapped(tmp_path, monkeypatch):
     garden = _osm(1, _box(90, 90, 20, 20), leisure="garden", name="Peace Garden")
     gap = _gap(tmp_path, monkeypatch, "Nathan Phillips Square", _box(0, 0, 200, 200), garden)
@@ -379,6 +412,15 @@ def test_a_park_held_by_another_osm_name_is_worth_a_look(tmp_path, monkeypatch):
     rows = _reviewed(tmp_path, monkeypatch,
                      [("Colonel Danforth Park", _box(0, 0, 300, 300))], patch, ravine)
     assert rows[0]["reasons"][0] == "Mostly inside OSM's Highland Creek Ravine"
+
+
+def test_a_park_matched_by_alt_name_is_still_compared_by_outline(tmp_path, monkeypatch):
+    osm = _osm(1, _box(0, 0, 400, 100), leisure="park", name="Old Farm",
+               alt_name="Moatfield Farm Park")
+    rows = _reviewed(tmp_path, monkeypatch,
+                     [("Moatfield Farm Park", _box(0, 0, 100, 100)),
+                      ("Betty Sutherland Trail Park", _box(100, 0, 300, 100))], osm)
+    assert rows[0]["reasons"] == ["OSM area also covers Betty Sutherland Trail Park"]
 
 
 def test_a_big_gap_between_the_outlines_is_worth_a_look(tmp_path, monkeypatch):

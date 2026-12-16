@@ -5,7 +5,8 @@ each kept City polygon checks whether an OSM area covers it. The result is
 written to data/gaps.geojson:
 
   * "missing"  -- no OSM park area overlaps the City polygon (add it to OSM);
-  * "mismatch" -- one overlaps, but its (present) OSM name differs;
+  * "mismatch" -- one overlaps, but its (present) OSM name differs, and so do
+                  its alt_name and official_name;
   * "unnamed"  -- one overlaps but the OSM area has no name (add one);
   * "retag"    -- one overlaps but it is tagged both leisure=park and
                   landuse=recreation_ground (drop the landuse);
@@ -166,6 +167,20 @@ def _osm_rings(data):
     return [r for r in rings if r]
 
 
+def _name_keys(tags):
+    """Match keys of every name an OSM area goes by: name, alt_name (which may
+    list several, separated by semicolons) and official_name.
+
+    Empty without a ``name``: that area is "unnamed" whatever its other tags
+    say, so it must not be preferred over a named one.
+    """
+    if not tags.get("name"):
+        return set()
+    names = [tags["name"], tags.get("official_name"),
+             *tags.get("alt_name", "").split(";")]
+    return {_norm(n) for n in names} - {""}
+
+
 def _make_ring(geom, tags, otype, oid):
     if not geom:
         return None
@@ -178,6 +193,7 @@ def _make_ring(geom, tags, otype, oid):
     return {
         "shape": outline,
         "name": tags.get("name"),
+        "name_keys": _name_keys(tags),
         "allotment": tags.get("landuse") == "allotments",
         "double_tagged": (tags.get("leisure") == "park"
                           and tags.get("landuse") == "recreation_ground"),
@@ -220,10 +236,10 @@ def _match(city, rings):
             status = "retag"  # first, and any name gap shows up once it is fixed
         elif not match["name"]:
             status = "unnamed"
-        elif _norm(match["name"]) != _norm(c["name"]):
+        elif _norm(c["name"]) not in match["name_keys"]:
             status = "mismatch"
         else:
-            continue  # an OSM area with the same name overlaps -- not a gap
+            continue  # an OSM area going by the same name overlaps -- not a gap
         if _is_trca(c["name"]):
             status = "trca"
         gaps.append(_gap_feature(c, status, match))
@@ -253,7 +269,7 @@ def _find_match(c, rings):
     own outline, and a tennis club's centre sits inside the park around it, so
     the club passes while the park does not.
 
-    A same-named ring settles it at any overlap, and even at none if the bboxes
+    A same-named ring (by name, alt_name or official_name) settles it at any overlap, and even at none if the bboxes
     touch. Otherwise OSM has to cover MIN_OVERLAP_SHARE of the City polygon, and
     the ring covering the most of it is the match.
     """
@@ -269,9 +285,9 @@ def _find_match(c, rings):
         if r["allotment"] and not garden:
             continue  # a community plot inside a park is not that park
         share = c["shape"].intersection(r["shape"]).area / area
-        if bool(cnorm) and _norm(r["name"]) == cnorm:
+        if cnorm in r["name_keys"]:
             if share > 0:
-                return r  # exact name match settles it
+                return r  # a name match settles it
             if name_fallback is None:
                 name_fallback = r
         covered += share
@@ -315,7 +331,7 @@ def _review(c, city, rings):
     """
     cnorm = _norm(c["name"])
     same = [r for r in rings
-            if _bbox_overlap(c["bbox"], r["bbox"]) and _norm(r["name"]) == cnorm]
+            if _bbox_overlap(c["bbox"], r["bbox"]) and cnorm in r["name_keys"]]
     if not same:
         return None
     osm = unary_union([r["shape"] for r in same])
@@ -372,7 +388,7 @@ def _osm_owners(c, shared, cnorm, rings, lat):
     for r in rings:
         if (not r["name"] or r["allotment"]
                 or not _bbox_overlap(c["bbox"], r["bbox"])
-                or _norm(r["name"]) == cnorm):
+                or cnorm in r["name_keys"]):
             continue
         held = c["shape"].intersection(r["shape"]).area
         if (held > shared and held / c["shape"].area >= config.REVIEW_INSIDE_SHARE
