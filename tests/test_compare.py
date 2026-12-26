@@ -375,14 +375,24 @@ def _reviewed(tmp_path, monkeypatch, parks, *osm):
     slim = tmp_path / "slim.geojsonl"
     slim.write_text("".join(json.dumps({
         "type": "Feature",
-        "properties": {"name": name, "class": "Park", "area_id": i},
+        "properties": {"name": name, "class": "Park"},  # the City dropped AREA_ID
         "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]},
-    }) + "\n" for i, (name, ring) in enumerate(parks)), encoding="utf-8")
+    }) + "\n" for name, ring in parks), encoding="utf-8")
     monkeypatch.setattr(config, "SLIM_PATH", str(slim))
     city = list(compare._city_features())
     rings = compare._osm_rings({"elements": list(osm)})
-    gaps, _counts = compare._match(city, rings)
-    return [f["properties"] for f in compare._reviews(city, rings, gaps)]
+    compare._match(city, rings)
+    return [f["properties"] for f in compare._reviews(city, rings)]
+
+
+def test_a_gap_elsewhere_does_not_hide_the_reviews(tmp_path, monkeypatch):
+    # Without AREA_ID every polygon had the same empty id, so one gap anywhere
+    # flagged them all and the page said 0 worth a look.
+    osm = _osm(1, _box(0, 0, 100, 100), leisure="park", name="Port Union Park")
+    rows = _reviewed(tmp_path, monkeypatch,
+                     [("Port Union Park", _box(0, 0, 400, 400)),
+                      ("Unmapped Park", _box(2000, 0, 100, 100))], osm)
+    assert [r["name"] for r in rows] == ["Port Union Park"]
 
 
 def test_an_osm_area_spread_over_a_neighbour_is_worth_a_look(tmp_path, monkeypatch):

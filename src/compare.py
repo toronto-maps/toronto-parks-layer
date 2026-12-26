@@ -51,7 +51,7 @@ def compare():
     print(f"City polygons:       {len(city):,}")
 
     gaps, counts = _match(city, rings)
-    reviews = _reviews(city, rings, gaps)
+    reviews = _reviews(city, rings)
     _write_gaps(gaps + reviews)
 
     summary = {"osm_rings": len(rings), "city": len(city),
@@ -226,6 +226,7 @@ def _city_features():
 # --- Matching ---------------------------------------------------------------
 
 def _match(city, rings):
+    """The gap features and their counts. Marks each City polygon that is one."""
     gaps = []
     counts = {"missing": 0, "mismatch": 0, "unnamed": 0, "retag": 0, "trca": 0}
     for c in city:
@@ -243,6 +244,7 @@ def _match(city, rings):
         if _is_trca(c["name"]):
             status = "trca"
         gaps.append(_gap_feature(c, status, match))
+        c["is_gap"] = True
         counts[status] += 1
     return gaps, counts
 
@@ -300,7 +302,7 @@ def _find_match(c, rings):
 
 # --- Worth a look -----------------------------------------------------------
 
-def _reviews(city, rings, gaps):
+def _reviews(city, rings):
     """Features for matched parks whose outlines disagree, most disputed first.
 
     Kept apart from _match on purpose. A gap is something to fix; this is only a
@@ -310,10 +312,9 @@ def _reviews(city, rings, gaps):
     these stay out of the gap counts and the history chart, which is the record
     of work going down, and false flags are accepted.
     """
-    flagged = {g["properties"]["area_id"] for g in gaps}
     rows = {}
     for c in city:
-        if c["area_id"] in flagged or not c["name"] or _is_trca(c["name"]):
+        if c.get("is_gap") or not c["name"] or _is_trca(c["name"]):
             continue
         row = _review(c, city, rings)
         if row:
