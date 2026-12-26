@@ -5,8 +5,9 @@
 
   var COLORS = {
     missing: "#7048e8", mismatch: "#1c7ed6", unnamed: "#e8590c", retag: "#c2255c",
-    trca: "#868e96", review: "#0c8599",
+    nonpark: "#b08900", trca: "#868e96", review: "#0c8599",
   };
+  var LABELS = { nonpark: "not classed as park", review: "worth a look" };
   var PAD_M = 30;  // metres around a feature for the JOSM download box
   var JOSM = "http://127.0.0.1:8111/load_and_zoom";
   var map;
@@ -175,7 +176,7 @@
     var p = f.properties;
     var h = "<strong>" + esc(p.name || "(unnamed)") + "</strong><br>" +
       esc(p["class"]) + " &middot; " +
-      (p.status === "review" ? "worth a look" : p.status);
+      (LABELS[p.status] || p.status);
     if (p.status === "mismatch") {
       h += "<br>OSM name: " + (p.osm_name ? esc(p.osm_name) : "<em>none</em>");
     }
@@ -233,8 +234,8 @@
 
   function statusHtml(p) {
     return p.status === "review"
-      ? 'worth a look<span class="disputed">' + p.disputed_ha + " ha in dispute</span>"
-      : p.status;
+      ? LABELS.review + '<span class="disputed">' + p.disputed_ha + " ha in dispute</span>"
+      : LABELS[p.status] || p.status;
   }
 
   // Select a gap: outline it, fit the map, open its popup, mark its row.
@@ -273,6 +274,7 @@
       mismatch: document.getElementById("show-mismatch"),
       unnamed: document.getElementById("show-unnamed"),
       retag: document.getElementById("show-retag"),
+      nonpark: document.getElementById("show-nonpark"),
       trca: document.getElementById("show-trca"),
       review: document.getElementById("show-review"),
     };

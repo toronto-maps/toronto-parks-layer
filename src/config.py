@@ -73,6 +73,12 @@ INCLUDE_AREA_CLASSES = frozenset({
     "Civic Centre Square",
 })
 
+# Kept classes that are not parks in the City's own terms: walkways, drainage
+# land, civic squares. With no OSM park area over one, nothing says a park is
+# missing -- a square may be mapped, rightly, as place=square, which the OSM query
+# does not ask for -- so the gap tool lists these apart.
+NON_PARK_CLASSES = frozenset({"Open Green Space", "Civic Centre Square"})
+
 # Source property keys read from the Green Spaces GeoJSON.
 NAME_KEY = "AREA_NAME"        # all-caps name, e.g. "TAYLOR CREEK PARK"
 CLASS_KEY = "AREA_CLASS"      # e.g. "Park", "Cemetery", "Golf Course"

@@ -95,6 +95,7 @@ def _build_gaps_page(build_date):
         "{{MISMATCH_COUNT}}": f"{summary.get('mismatch', 0):,}",
         "{{UNNAMED_COUNT}}": f"{summary.get('unnamed', 0):,}",
         "{{RETAG_COUNT}}": f"{summary.get('retag', 0):,}",
+        "{{NONPARK_COUNT}}": f"{summary.get('nonpark', 0):,}",
         "{{TRCA_COUNT}}": f"{summary.get('trca', 0):,}",
         "{{REVIEW_COUNT}}": f"{summary.get('review', 0):,}",
         "{{CITY_COUNT}}": f"{summary.get('city', 0):,}",

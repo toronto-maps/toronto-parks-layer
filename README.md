@@ -42,7 +42,9 @@ its page redirects to Green Spaces.)
   charts those counts over time, one point per daily run. Matched parks whose
   outlines disagree are listed apart as "worth a look", most disputed first and
   off by default. They are prompts to compare two shapes, not gaps, so they stay
-  out of the gap counts and the chart.
+  out of the gap counts and the chart. City polygons classed `Open Green Space` or
+  `Civic Centre Square` with no overlapping OSM area are listed apart too, as "not
+  classed as park", off by default and not counted as missing.
 
 All of it is published to GitHub Pages and rebuilt daily.
 
@@ -140,7 +142,8 @@ task, but drops its task-beholder wrap.
 ### Gap history
 
 Every live comparison appends one line to `data/history.jsonl` -- the date, the
-OSM data date, and the missing / mismatch / unnamed / TRCA counts -- and the
+OSM data date, and the missing / mismatch / unnamed / double-tagged /
+not-classed-as-park / TRCA counts -- and the
 site step charts it at [`/gaps/history.html`](https://toronto-maps.github.io/toronto-parks-layer/gaps/history.html),
 with the rows published beside it as `gaps/history.jsonl`. That is the whole
 record the observer keeps: the tiles and the gap list are rebuilt from scratch

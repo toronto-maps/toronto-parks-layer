@@ -370,6 +370,24 @@ def test_a_plain_recreation_ground_is_not_double_tagged(tmp_path, monkeypatch):
     assert _gap(tmp_path, monkeypatch, "Terry Fox Park", _box(0, 0, 100, 100), osm) is None
 
 
+@pytest.mark.parametrize("cls, status", [
+    ("Park", "missing"),
+    ("Cemetery", "missing"),  # not a park either, but landuse=cemetery is its tag
+    ("Civic Centre Square", "nonpark"),
+    ("Open Green Space", "nonpark"),
+])
+def test_only_what_the_city_calls_a_park_is_a_missing_park(tmp_path, monkeypatch, cls, status):
+    gap = _gap(tmp_path, monkeypatch, "Mel Lastman Square", _box(0, 0, 100, 100), cls=cls)
+    assert gap["status"] == status
+
+
+def test_a_mapped_square_with_another_name_is_still_a_mismatch(tmp_path, monkeypatch):
+    osm = _osm(1, _box(0, 0, 100, 100), leisure="park", name="City Hall Square")
+    gap = _gap(tmp_path, monkeypatch, "Nathan Phillips Square",
+               _box(0, 0, 100, 100), osm, cls="Civic Centre Square")
+    assert gap["status"] == "mismatch"
+
+
 def _reviewed(tmp_path, monkeypatch, parks, *osm):
     """The review rows for (name, ring) City polygons, worst first."""
     slim = tmp_path / "slim.geojsonl"

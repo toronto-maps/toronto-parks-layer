@@ -37,6 +37,7 @@ body.app { margin: 0; display: flex; flex-direction: column; }
 .count.mismatch { border-left: 4px solid #1c7ed6; }
 .count.unnamed { border-left: 4px solid #e8590c; }
 .count.retag { border-left: 4px solid #c2255c; }
+.count.nonpark { border-left: 4px solid #b08900; }
 .count.trca { border-left: 4px solid #868e96; }
 .count.review { border-left: 4px solid #0c8599; }
 .count.meta-count {
@@ -97,6 +98,7 @@ body.app { margin: 0; display: flex; flex-direction: column; }
 .swatch.mismatch { background: #1c7ed6; }
 .swatch.unnamed { background: #e8590c; }
 .swatch.retag { background: #c2255c; }
+.swatch.nonpark { background: #b08900; }
 .swatch.trca { background: #868e96; }
 .swatch.review { background: #0c8599; }
 
@@ -118,6 +120,7 @@ body.app { margin: 0; display: flex; flex-direction: column; }
 #gap-table .status-mismatch { color: #1864ab; font-weight: 600; }
 #gap-table .status-unnamed { color: #c2410c; font-weight: 600; }
 #gap-table .status-retag { color: #a61e4d; font-weight: 600; }
+#gap-table .status-nonpark { color: #7a5f00; font-weight: 600; }
 #gap-table .status-trca { color: #666; font-weight: 600; }
 #gap-table .status-review { color: #0b7285; font-weight: 600; }
 #gap-table .reasons { display: block; color: var(--muted); font-size: .85em; }

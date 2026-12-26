@@ -10,6 +10,8 @@ written to data/gaps.geojson:
   * "unnamed"  -- one overlaps but the OSM area has no name (add one);
   * "retag"    -- one overlaps but it is tagged both leisure=park and
                   landuse=recreation_ground (drop the landuse);
+  * "nonpark"  -- no OSM park area overlaps, but the City does not class the
+                  polygon as a park either, so it may not belong in OSM as one;
   * "trca"     -- a numbered TRCA Lands parcel that is any of the above; these
                   are not real park names, so they get their own category.
 
@@ -62,7 +64,8 @@ def compare():
     print(
         f"Gaps: {counts['missing']:,} missing, {counts['mismatch']:,} mismatch, "
         f"{counts['unnamed']:,} unnamed OSM, {counts['retag']:,} to retag, "
-        f"{counts['trca']:,} TRCA; {len(reviews):,} worth a look"
+        f"{counts['nonpark']:,} not classed as park, {counts['trca']:,} TRCA; "
+        f"{len(reviews):,} worth a look"
     )
     if from_cache:
         print(f"NOTE: compared against cached OSM data from {osm_date}, "
@@ -228,11 +231,12 @@ def _city_features():
 def _match(city, rings):
     """The gap features and their counts. Marks each City polygon that is one."""
     gaps = []
-    counts = {"missing": 0, "mismatch": 0, "unnamed": 0, "retag": 0, "trca": 0}
+    counts = {"missing": 0, "mismatch": 0, "unnamed": 0, "retag": 0,
+              "nonpark": 0, "trca": 0}
     for c in city:
         match = _find_match(c, rings)
         if match is None:
-            status = "missing"
+            status = "nonpark" if c["cls"] in config.NON_PARK_CLASSES else "missing"
         elif match["double_tagged"]:
             status = "retag"  # first, and any name gap shows up once it is fixed
         elif not match["name"]:
